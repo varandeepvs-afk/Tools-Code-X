@@ -1,0 +1,78 @@
+# ════════════════════════════════════════════════════════════
+# toolscodex theme — Cache, compression & security headers
+# ════════════════════════════════════════════════════════════
+
+# ── Browser Caching ──────────────────────────────────────────
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/avif "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    ExpiresByType text/javascript "access plus 1 month"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType font/woff "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(png|webp|avif|jpg|jpeg|gif|svg|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+    <FilesMatch "\.(woff|woff2|ttf|eot)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
+# ── GZIP Compression ────────────────────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/css
+    AddOutputFilterByType DEFLATE application/javascript
+    AddOutputFilterByType DEFLATE text/javascript
+    AddOutputFilterByType DEFLATE text/html
+    AddOutputFilterByType DEFLATE application/json
+    AddOutputFilterByType DEFLATE application/ld+json
+    AddOutputFilterByType DEFLATE image/svg+xml
+    AddOutputFilterByType DEFLATE font/woff
+    AddOutputFilterByType DEFLATE application/font-woff
+</IfModule>
+
+# ── Security Headers (Bruce Schneier-approved) ──────────────
+<IfModule mod_headers.c>
+    # Prevent MIME-type sniffing (stops browsers from interpreting files as different types)
+    Header set X-Content-Type-Options "nosniff"
+
+    # Clickjacking protection — only allow framing from same origin
+    Header set X-Frame-Options "SAMEORIGIN"
+
+    # XSS protection (legacy browsers)
+    Header set X-XSS-Protection "1; mode=block"
+
+    # Referrer policy — send origin only for cross-origin, full URL for same-origin
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+    # Permissions policy — disable dangerous browser APIs not needed by the site
+    Header set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+
+    # Strict Transport Security — force HTTPS for 1 year + include subdomains
+    Header set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+</IfModule>
+
+# ── Block access to sensitive theme files ────────────────────
+<FilesMatch "\.(php|sql|log|ini|bak|config)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</FilesMatch>
+
+# Allow only specific PHP files that WordPress needs
+<FilesMatch "^(index|front-page|header|footer|functions|page-.+|404|style)\.php$">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+</FilesMatch>
